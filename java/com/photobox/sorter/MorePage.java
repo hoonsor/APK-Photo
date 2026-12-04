@@ -1,6 +1,8 @@
 package com.photobox.sorter;
 
+import android.app.Activity;
 import android.content.Intent;
+import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,6 +23,7 @@ import java.util.HashMap;
 import java.util.Locale;
 
 import tw.hoonsor.backup.AutoBackup;
+import tw.hoonsor.log.HLog;
 
 /**
  * 「更多」分頁，也是左上 ☰ 選單的內容：資料夾、重複／相似照片、備份與還原、設定、說明。
@@ -34,6 +37,8 @@ public class MorePage extends Page {
     private int sub = SUB_MENU;
     private TextView backupInfo;
     private TextView autoStatus;
+    private TextView folderNote;
+    private TextView resetFolder;
 
     public MorePage(MainActivity a) { super(a); }
 
@@ -362,7 +367,7 @@ public class MorePage extends Page {
                             @Override public void run() {
                                 now.setEnabled(true);
                                 now.setText("立即備份");
-                                Ui.toast(a, err == null ? "已備份到 " + AutoBackup.folder(new PhotoBoxBackupSource())
+                                Ui.toast(a, err == null ? "已備份到 " + AutoBackup.folderLabel(a, new PhotoBoxBackupSource())
                                         : "備份失敗：" + err);
                                 refreshBackupInfo();
                             }
@@ -372,10 +377,49 @@ public class MorePage extends Page {
             }
         });
         c.addView(now, Ui.lpW());
+        c.addView(Ui.space(a, 8));
+
+        // v1.6.0：自選備份資料夾（SAF；hoonsor-kit android-auto-backup 1.1.0）
+        TextView pick = Ui.btnGhost(a, "選擇備份資料夾", T.PRIMARY);
+        pick.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try {
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                            | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                    a.startActivityForResult(i, MainActivity.REQ_BACKUP_FOLDER);
+                } catch (Throwable t) {
+                    HLog.e("Backup", "無法開啟資料夾選擇器", t);
+                    Ui.toast(a, "無法開啟資料夾選擇器");
+                }
+            }
+        });
+        c.addView(pick, Ui.lpW());
+        resetFolder = Ui.btnGhost(a, "改回預設資料夾", T.DIM);
+        resetFolder.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try {
+                    AutoBackup.setCustomFolder(a, null);
+                    Ui.toast(a, "已改回預設資料夾");
+                } catch (Throwable t) {
+                    HLog.e("Backup", "改回預設資料夾失敗", t);
+                    Ui.toast(a, "改回預設資料夾失敗：" + t.getMessage());
+                }
+                refreshBackupInfo();
+            }
+        });
+        LinearLayout.LayoutParams rlp = Ui.lpW();
+        rlp.topMargin = Ui.dp(a, 8);
+        c.addView(resetFolder, rlp);
+        c.addView(Ui.space(a, 8));
+        folderNote = Ui.tv(a, "", 12.5f, T.FAINT, false);
+        folderNote.setLineSpacing(Ui.dp(a, 2), 1f);
+        c.addView(folderNote, Ui.lpW());
         c.addView(Ui.space(a, 12));
-        c.addView(para("每天自動把上面「匯出備份檔」的同一份內容（相簿與整理標記，不含照片本身）存到手機的 "
-                + AutoBackup.folder(new PhotoBoxBackupSource()) + "，"
-                + "再用 Dropsync 把 Documents/HoonsorBackup 同步到 Dropbox，就有雲端備份。\n\n"
+        c.addView(para("每天自動把上面「匯出備份檔」的同一份內容（相簿與整理標記，不含照片本身）存到備份資料夾"
+                + "（預設是手機的 " + AutoBackup.folder(new PhotoBoxBackupSource()) + "），"
+                + "也可以按「選擇備份資料夾」改存到別的地方（例如雲端硬碟或 Dropbox 同步的資料夾）。"
+                + "預設資料夾用 Dropsync 把 Documents/HoonsorBackup 同步到 Dropbox，就有雲端備份。\n\n"
                 + "內容沒變就不另存一份；只留最近 " + AutoBackup.KEEP + " 份，更舊的會自動刪掉（只刪這裡自動產生的檔）。"
                 + "電量低時會延後，手機也可能晚幾小時才跑，需要時按「立即備份」。\n\n"
                 + "還原：按上面的「從備份檔還原」，選這個資料夾裡最新的 .json 檔。"), Ui.lpW());
@@ -384,6 +428,12 @@ public class MorePage extends Page {
 
     public void refreshBackupInfo() {
         if (autoStatus != null) autoStatus.setText(AutoBackup.statusText(a));
+        if (folderNote != null) {
+            boolean custom = AutoBackup.customFolder(a) != null;
+            folderNote.setText((custom ? "自選資料夾：" : "預設資料夾：")
+                    + AutoBackup.folderLabel(a, new PhotoBoxBackupSource()));
+            resetFolder.setVisibility(custom ? View.VISIBLE : View.GONE);
+        }
         if (backupInfo == null) return;
         int albums = Albums.get().normal().size();
         Albums.Album fav = Albums.get().favorites();
@@ -393,6 +443,20 @@ public class MorePage extends Page {
                 + (Store.get().count(Db.STATE_KEPT) + Store.get().count(Db.STATE_PENDING)) + " 個整理標記。\n"
                 + (last > 0 ? "上次匯出：" + new SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.TAIWAN).format(new Date(last))
                             : "還沒有匯出過備份。"));
+    }
+
+    /** 「選擇備份資料夾」的結果（MainActivity.onActivityResult 轉過來） */
+    public void onFolderPicked(int res, Intent data) {
+        Uri tree = data == null ? null : data.getData();
+        if (res != Activity.RESULT_OK || tree == null) return;
+        try {
+            AutoBackup.setCustomFolder(a, tree);
+            Ui.toast(a, "之後備份會存到：" + AutoBackup.folderLabel(a, new PhotoBoxBackupSource()));
+        } catch (Throwable t) {
+            HLog.e("Backup", "設定備份資料夾失敗", t);
+            Ui.toast(a, "這個資料夾不能用：" + t.getMessage());
+        }
+        refreshBackupInfo();
     }
 
     // ---------- 說明 ----------

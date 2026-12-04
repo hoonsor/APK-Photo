@@ -1,6 +1,10 @@
 package com.photobox.sorter;
 
+import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.content.DialogInterface;
 import android.view.Gravity;
 import android.view.View;
@@ -12,9 +16,15 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import java.io.OutputStream;
+
+import tw.hoonsor.log.HLog;
+
 public class SettingsPage extends Page {
 
     private TextView statsText;
+    private TextView logStatus;
+    private boolean logBusy;
 
     public SettingsPage(MainActivity a) { super(a); }
 
@@ -157,6 +167,10 @@ public class SettingsPage extends Page {
         root.addView(card5, Ui.lpW());
         root.addView(Ui.space(a, 14));
 
+        // ---- 問題排查紀錄（v1.6.0，hoonsor-kit android-logkit） ----
+        root.addView(buildLogCard(), Ui.lpW());
+        root.addView(Ui.space(a, 14));
+
         // ---- 關於 ----
         LinearLayout card4 = card();
         card4.addView(sectionTitle("關於", null));
@@ -171,6 +185,125 @@ public class SettingsPage extends Page {
         root.addView(card4, Ui.lpW());
 
         return sv;
+    }
+
+    /** 問題排查紀錄：說明、目前大小、分享 Log、存成檔案、清除 */
+    private View buildLogCard() {
+        LinearLayout c = card();
+        c.addView(sectionTitle("問題排查紀錄", "出問題時匯出一個文字檔給 AI 排查"));
+        TextView note = Ui.tv(a,
+                "記錄媒體掃描、刪除與移動的結果、每日自動備份、App 更新與錯誤。只記數量，不記照片檔名；"
+              + "身分證、手機、Email、API key 會自動遮罩。只存在這支手機上，約 1 MB 後自動覆蓋舊的。",
+                13f, T.DIM, false);
+        note.setLineSpacing(Ui.dp(a, 3), 1f);
+        c.addView(note, Ui.lpW());
+        c.addView(Ui.space(a, 8));
+        logStatus = Ui.tv(a, "", 12.5f, T.FAINT, false);
+        c.addView(logStatus, Ui.lpW());
+        c.addView(Ui.space(a, 12));
+
+        final TextView share = Ui.btnGhost(a, "分享 Log", T.PRIMARY);
+        share.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (logBusy) return;
+                logBusy = true;
+                share.setText("整理中…");
+                final Context app = a.getApplicationContext();
+                new Thread(new Runnable() {
+                    @Override public void run() {
+                        Intent i = null;
+                        String err = null;
+                        try { i = HLog.shareIntent(app); } catch (Throwable t) { err = t.getMessage(); }
+                        final Intent fi = i;
+                        final String fe = err;
+                        a.runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                logBusy = false;
+                                share.setText("分享 Log");
+                                if (fi != null) {
+                                    try { a.startActivity(fi); } catch (Throwable t) { Ui.toast(a, "無法開啟分享選單"); }
+                                } else {
+                                    Ui.toast(a, "匯出失敗：" + fe);
+                                }
+                                refreshLogStatus();
+                            }
+                        });
+                    }
+                }, "hlog-share").start();
+            }
+        });
+        c.addView(share, Ui.lpW());
+
+        TextView save = Ui.btnGhost(a, "存成檔案", T.PRIMARY);
+        save.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (logBusy) return;
+                try {
+                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("text/plain");
+                    i.putExtra(Intent.EXTRA_TITLE, HLog.exportName(a));
+                    a.startActivityForResult(i, MainActivity.REQ_LOG_SAVE);
+                } catch (Throwable t) {
+                    HLog.e("Log", "無法開啟存檔選擇器", t);
+                    Ui.toast(a, "無法開啟檔案選擇器");
+                }
+            }
+        });
+        LinearLayout.LayoutParams slp = Ui.lpW();
+        slp.topMargin = Ui.dp(a, 8);
+        c.addView(save, slp);
+
+        TextView clear = Ui.btnGhost(a, "清除", T.DIM);
+        clear.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                HLog.clear(a);
+                Ui.toast(a, "已清除問題排查紀錄");
+                refreshLogStatus();
+            }
+        });
+        LinearLayout.LayoutParams clp = Ui.lpW();
+        clp.topMargin = Ui.dp(a, 8);
+        c.addView(clear, clp);
+        refreshLogStatus();
+        return c;
+    }
+
+    private void refreshLogStatus() {
+        if (logStatus != null) logStatus.setText(HLog.statusText(a));
+    }
+
+    /** 「存成檔案」的結果（MainActivity.onActivityResult 轉過來）：在背景寫檔，避免卡住畫面 */
+    public void onLogSave(int res, Intent data) {
+        final Uri uri = data == null ? null : data.getData();
+        if (res != Activity.RESULT_OK || uri == null) return;
+        logBusy = true;
+        final Context app = a.getApplicationContext();
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String msg;
+                OutputStream out = null;
+                try {
+                    out = app.getContentResolver().openOutputStream(uri, "wt");
+                    if (out == null) throw new IllegalStateException("無法寫入");
+                    HLog.writeReport(app, out);
+                    msg = "已存檔";
+                } catch (Throwable t) {
+                    HLog.e("Log", "存成檔案失敗", t);
+                    msg = "存檔失敗：" + t.getMessage();
+                } finally {
+                    if (out != null) try { out.close(); } catch (Throwable ignored) { }
+                }
+                final String fm = msg;
+                a.runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        logBusy = false;
+                        Ui.toast(a, fm);
+                        refreshLogStatus();
+                    }
+                });
+            }
+        }, "hlog-save").start();
     }
 
     private void checkUpdate(final TextView btn, final TextView status) {
@@ -254,6 +387,6 @@ public class SettingsPage extends Page {
                 + "尚未整理：" + s.count(Db.STATE_NONE));
     }
 
-    @Override public void onShow() { refreshStats(); }
+    @Override public void onShow() { refreshStats(); refreshLogStatus(); }
     @Override public void onStoreChanged() { refreshStats(); }
 }

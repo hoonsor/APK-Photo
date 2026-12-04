@@ -18,6 +18,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
 
+import tw.hoonsor.log.HLog;
+
 /**
  * 相簿與整理標記的匯出／匯入（JSON，透過系統檔案選擇器存取，不需要任何儲存權限）。
  *
@@ -45,10 +47,12 @@ public final class Backup {
             int[] n = write(a, os, true);
             a.getSharedPreferences("photobox", Context.MODE_PRIVATE).edit()
                     .putLong("last_export", System.currentTimeMillis()).apply();
+            HLog.i("Backup", "手動匯出成功：" + n[0] + " 本相簿、" + n[1] + " 筆相簿內容、" + n[2] + " 個整理標記");
             Ui.toast(a, "已匯出：" + n[0] + " 本相簿、" + n[1] + " 筆相簿內容、"
                     + n[2] + " 個整理標記");
             if (a.morePage != null) a.morePage.refreshBackupInfo();
         } catch (Throwable t) {
+            HLog.e("Backup", "手動匯出失敗", t);
             Ui.toast(a, "匯出失敗：" + t.getMessage());
         } finally {
             if (os != null) try { os.close(); } catch (Throwable ignored) { }
@@ -206,12 +210,14 @@ public final class Backup {
             }
             mapped = BackupMatch.match(bId, bName, bSize, bTime, cId, cName, cSize, cTime);
         } catch (Throwable t) {
+            HLog.e("Backup", "讀取備份檔失敗", t);
             Ui.toast(a, "讀取備份失敗：" + t.getMessage());
             return;
         }
 
         int ok = 0;
         for (int i = 0; i < mapped.length; i++) if (mapped[i] >= 0) ok++;
+        HLog.i("Backup", "讀取備份檔：比對到 " + ok + "／" + mapped.length + " 個項目，等使用者確認還原");
         JSONArray albums = root.optJSONArray("albums");
         JSONArray states = root.optJSONArray("states");
         int na = 0;
@@ -281,8 +287,11 @@ public final class Backup {
                 marked = kept.size() + pend.size();
             }
         } catch (Throwable t) {
+            HLog.e("Backup", "還原到一半發生錯誤", t);
             Ui.toast(a, "還原到一半發生錯誤：" + t.getMessage());
         }
+        HLog.i("Backup", "從備份檔還原完成：" + albumsTouched + " 本相簿（新加入 " + added + " 筆）、"
+                + marked + " 個整理標記");
         Store.get().notifyChanged();
         Ui.toast(a, "已還原：" + albumsTouched + " 本相簿（新加入 " + added + " 筆）、" + marked + " 個整理標記");
     }

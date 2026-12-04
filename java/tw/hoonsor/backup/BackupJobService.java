@@ -8,9 +8,10 @@ public class BackupJobService extends JobService {
     @Override
     public boolean onStartJob(final JobParameters params) {
         if (!AutoBackup.isEnabled(this)) return false;
-        // 照片整理箱：不用 lambda（原因見 AutoBackup.runNowAsync）
+        // 不用 lambda（原因見 AutoBackup.runNowAsync）
         new Thread(new Runnable() {
             @Override public void run() {
+                AutoBackup.log("排程觸發每日備份");
                 AutoBackup.runOnce(getApplicationContext(), false);
                 jobFinished(params, false);
             }

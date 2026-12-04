@@ -16,6 +16,8 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
+import tw.hoonsor.log.HLog;
+
 public class MainActivity extends Activity implements Store.Listener {
 
     public static final int REQ_PERM = 1001;
@@ -25,6 +27,10 @@ public class MainActivity extends Activity implements Store.Listener {
     public static final int REQ_PURGE = 2004;
     public static final int REQ_EXPORT = 3001;
     public static final int REQ_IMPORT = 3002;
+    /** v1.6.0：選擇自動備份資料夾（ACTION_OPEN_DOCUMENT_TREE） */
+    public static final int REQ_BACKUP_FOLDER = 3003;
+    /** v1.6.0：問題排查紀錄「存成檔案」（ACTION_CREATE_DOCUMENT） */
+    public static final int REQ_LOG_SAVE = 3004;
 
     // v1.3.0 起沒有「整理」分頁：整理改在單張檢視用上下滑完成（見 ViewerActivity）
     public static final int TAB_PHOTOS = 0, TAB_ALBUMS = 1, TAB_TRASH = 2, TAB_MORE = 3;
@@ -75,8 +81,7 @@ public class MainActivity extends Activity implements Store.Listener {
         setContentView(frame);
         Store.get().addListener(this);
         autoCheckUpdate();
-        // 每日自動備份：開著而且還沒排就排一個（已排好不會重排）；本 App 沒有 Application 類別，放在這裡
-        try { tw.hoonsor.backup.AutoBackup.ensureScheduled(this); } catch (Throwable ignored) { }
+        // 每日自動備份的排程與問題排查紀錄的初始化在 App（v1.6.0 新增的 Application）
 
         if (!Media.granted(this)) {
             showPermissionScreen();
@@ -178,6 +183,8 @@ public class MainActivity extends Activity implements Store.Listener {
     @Override
     public void onRequestPermissionsResult(int req, String[] p, int[] r) {
         if (req == REQ_PERM) {
+            HLog.i("Perm", "相片權限結果：" + (Media.granted(this) ? "已允許" : "未允許")
+                    + (Media.partialOnly(this) ? "（只允許部分照片）" : ""));
             if (Media.granted(this)) {
                 startApp();
             } else {
@@ -333,7 +340,7 @@ public class MainActivity extends Activity implements Store.Listener {
 
     @Override public void onStoreChanged() {
         for (int i = 0; i < pages.size(); i++) {
-            try { pages.get(i).onStoreChanged(); } catch (Throwable ignored) { }
+            try { pages.get(i).onStoreChanged(); } catch (Throwable t) { HLog.e("Main", "分頁更新失敗", t); }
         }
     }
 
@@ -383,6 +390,14 @@ public class MainActivity extends Activity implements Store.Listener {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_BACKUP_FOLDER) {
+            if (morePage != null) morePage.onFolderPicked(res, data);
+            return;
+        }
+        if (req == REQ_LOG_SAVE) {
+            if (settingsPage != null) settingsPage.onLogSave(res, data);
+            return;
+        }
         if (req == REQ_EXPORT || req == REQ_IMPORT) {
             if (res == Activity.RESULT_OK && data != null && data.getData() != null) {
                 if (req == REQ_EXPORT) Backup.exportTo(this, data.getData());
@@ -391,6 +406,8 @@ public class MainActivity extends Activity implements Store.Listener {
             return;
         }
         if (req == REQ_PURGE) {
+            HLog.i("Media", "永久清除系統垃圾桶 " + (awaitingPurge == null ? 0 : awaitingPurge.size())
+                    + " 個：" + resultText(res));
             if (res == Activity.RESULT_OK && awaitingPurge != null) {
                 int n = awaitingPurge.size();
                 Db.get(this).removeTrashed(awaitingPurge);
@@ -402,6 +419,8 @@ public class MainActivity extends Activity implements Store.Listener {
             if (trashPage != null) trashPage.refresh();
             runAfter();
         } else if (req == REQ_TRASH || req == REQ_DELETE) {
+            HLog.i("Media", (req == REQ_TRASH ? "移到系統垃圾桶 " : "永久刪除 ")
+                    + (awaitingTrash == null ? 0 : awaitingTrash.size()) + " 個：" + resultText(res));
             if (res == Activity.RESULT_OK && awaitingTrash != null) {
                 int n = awaitingTrash.size();
                 if (req == REQ_TRASH) Db.get(this).addTrashed(awaitingTrash);
@@ -418,9 +437,11 @@ public class MainActivity extends Activity implements Store.Listener {
         } else if (req == REQ_WRITE) {
             if (res == Activity.RESULT_OK && awaitingMove != null) {
                 int ok = Media.moveAfterGrant(this, awaitingMove, awaitingMovePath);
+                HLog.i("Media", "移到其他資料夾：要求 " + awaitingMove.size() + " 個，成功 " + ok + " 個");
                 Ui.toast(this, ok > 0 ? ("已移動 " + ok + " 個項目") : "移動失敗，系統不允許變更這些檔案");
                 reload();
             } else {
+                HLog.i("Media", "移到其他資料夾：" + resultText(res));
                 Ui.toast(this, "已取消移動");
             }
             awaitingMove = null;
@@ -428,10 +449,15 @@ public class MainActivity extends Activity implements Store.Listener {
         }
     }
 
+    /** 系統確認對話框的結果（寫進問題排查紀錄用） */
+    static String resultText(int res) {
+        return res == Activity.RESULT_OK ? "使用者同意" : res == Activity.RESULT_CANCELED ? "使用者取消" : "結果碼 " + res;
+    }
+
     private void runAfter() {
         Runnable r = afterAction;
         afterAction = null;
-        if (r != null) try { r.run(); } catch (Throwable ignored) { }
+        if (r != null) try { r.run(); } catch (Throwable t) { HLog.e("Main", "確認後的後續動作失敗", t); }
     }
 
     public Drawable icon(int kind, int color) { return Icons.get(kind, color); }

@@ -81,11 +81,20 @@ if [ "$LAB" = "1" ]; then
   sed -i 's#<string name="app_name">照片整理箱</string>#<string name="app_name">照片整理箱 LAB</string>#' res/values/strings.xml
   trap 'cp build/strings.bak res/values/strings.xml 2>/dev/null' EXIT
 fi
+# Manifest 一律先複製到 build/ 再給 aapt2；LAB 版把 HLogProvider 的 authority 改成 .lab.hlog
+# （--rename-manifest-package 只改套件名，不改 provider authority；不改的話兩版同時安裝會 CONFLICTING_PROVIDER，
+#   而且 HLogProvider.uriFor 用 getPackageName()+".hlog"，LAB 版會找不到 provider）
+MANIFEST=build/AndroidManifest.xml
+cp AndroidManifest.xml "$MANIFEST"
+if [ "$LAB" = "1" ]; then
+  sed -i 's#android:authorities="com.photobox.sorter.hlog"#android:authorities="com.photobox.sorter.lab.hlog"#' "$MANIFEST"
+  grep -q 'com.photobox.sorter.lab.hlog' "$MANIFEST" || { echo "LAB 版 HLogProvider authority 沒改到"; exit 1; }
+fi
 echo "[1/6] aapt2 compile"
 "$AAPT2" compile --dir res -o build/res.zip
 echo "[2/6] aapt2 link"
 # --custom-package 讓 R.java 留在原本的 Java 套件，Java 原始碼一行都不用改
-"$AAPT2" link -o build/base.apk -I "$ANDROID_JAR" --manifest AndroidManifest.xml \
+"$AAPT2" link -o build/base.apk -I "$ANDROID_JAR" --manifest "$MANIFEST" \
   build/res.zip --java build/gen --auto-add-overlay \
   --custom-package com.photobox.sorter $EXTRA
 echo "[3/6] compile java"

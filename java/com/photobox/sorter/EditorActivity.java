@@ -30,6 +30,8 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
+import tw.hoonsor.log.HLog;
+
 /**
  * 簡易照片編輯器：打字、螢光筆、畫筆、方框、圓框、箭頭、馬賽克（框選／筆刷），可復原／重做。
  * 存檔一律「另存新照片」（放在原照片同一個資料夾、拍攝時間與原照片相同，所以在照片牆上會排在原照片旁邊），
@@ -333,6 +335,7 @@ public class EditorActivity extends Activity {
                         }
                     });
                 } catch (Throwable t) {
+                    HLog.e("Editor", "載入照片失敗", t);
                     bm = null;
                 }
                 final Bitmap fb = bm;
@@ -405,6 +408,7 @@ public class EditorActivity extends Activity {
         try {
             out = canvas.render();
         } catch (OutOfMemoryError e) {
+            HLog.e("Editor", "輸出編輯結果時記憶體不足", e);
             saving = false;
             loading.setVisibility(View.GONE);
             updateButtons();
@@ -419,6 +423,7 @@ public class EditorActivity extends Activity {
                 try {
                     id = writeCopy(cr, out);
                 } catch (Throwable t) {
+                    HLog.e("Editor", "另存新照片失敗", t);
                     err = t.getMessage();
                 }
                 out.recycle();

@@ -1,6 +1,6 @@
 #!/bin/bash
 # 純邏輯測試（不需要 Android）：照片牆排版 Flow、備份比對 BackupMatch、位置解析 Geo、更新版本比較 UpdateVersion、檢視器手勢 Swipe
-# ＋每日自動備份 AutoBackup 的檔名／保留規則（要 android.jar 才能編譯，找不到就跳過並提示）
+# ＋每日自動備份 AutoBackup 的檔名／保留規則／自選資料夾顯示、問題排查紀錄 HLog 的遮罩與格式（要 android.jar 才能編譯，找不到就跳過並提示）
 set -e
 P=$(cd "$(dirname "$0")/.." && pwd)
 S=$P/java/com/photobox/sorter
@@ -23,6 +23,10 @@ if [ -n "$AJ" ]; then
   javac -nowarn -encoding UTF-8 -cp "$AJ" -d "$OUT" "$P/java/tw/hoonsor/backup/AutoBackup.java" \
     "$P/java/tw/hoonsor/backup/BackupJobService.java" "$P/tests/AutoBackupTest.java"
   java -cp "$CP" AutoBackupTest
+  # 問題排查紀錄 HLog（hoonsor-kit android-logkit）：遮罩、格式、檔名、堆疊上限
+  javac -nowarn -encoding UTF-8 -cp "$AJ" -d "$OUT" "$P/java/tw/hoonsor/log/HLog.java" \
+    "$P/java/tw/hoonsor/log/HLogProvider.java" "$P/tests/HLogTest.java"
+  java -cp "$CP" tw.hoonsor.log.HLogTest
 else
-  echo "（跳過 AutoBackupTest：找不到 android.jar，請設定 ANDROID_HOME）"
+  echo "（跳過 AutoBackupTest、HLogTest：找不到 android.jar，請設定 ANDROID_HOME）"
 fi

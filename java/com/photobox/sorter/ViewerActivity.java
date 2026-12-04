@@ -24,6 +24,8 @@ import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
 
+import tw.hoonsor.log.HLog;
+
 /**
  * 單張檢視：可縮放的照片、可直接播放的影片。整理功能也在這裡（v1.3.0 起取代原本的「整理」分頁）。
  * 照片沒放大時：左右滑換張、往上滑加入待刪（10 秒內可復原）、往下滑編輯照片；放大時滑動是拖曳。
@@ -705,6 +707,7 @@ public class ViewerActivity extends Activity implements Store.Listener {
             return;
         }
         if (req != REQ_TRASH && req != REQ_DELETE) return;
+        HLog.i("Media", "單張檢視" + (req == REQ_TRASH ? "移到系統垃圾桶" : "永久刪除") + "：" + MainActivity.resultText(res));
         if (res == RESULT_OK && awaiting != null) {
             if (req == REQ_TRASH) Db.get(this).addTrashed(awaiting);
             Store.get().forget(this, awaiting);

@@ -52,6 +52,12 @@ public class AutoBackupTest {
         List<String> y = Arrays.asList("PhotoBox-20261231-2359.json", "PhotoBox-20270101-0000.json", "PhotoBox-20261130-1200.json");
         eq(Arrays.asList("PhotoBox-20261130-1200.json"), AutoBackup.toDelete(y, "PhotoBox", "json", 2), "跨年排序");
 
+        // ---------- treeLabel：自選資料夾的顯示文字（1.1.0） ----------
+        eq("內部儲存空間/Dropbox/備份/", AutoBackup.treeLabel("primary:Dropbox/備份"), "treeLabel 內部儲存空間");
+        eq("內部儲存空間/", AutoBackup.treeLabel("primary:"), "treeLabel 根目錄");
+        eq("1234-ABCD/Backup/", AutoBackup.treeLabel("1234-ABCD:Backup"), "treeLabel SD 卡");
+        eq("", AutoBackup.treeLabel(null), "treeLabel null");
+
         System.out.println("AutoBackupTest: " + checks + " 項檢查，" + fails + " 項失敗");
         if (fails > 0) System.exit(1);
     }

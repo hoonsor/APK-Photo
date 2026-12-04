@@ -16,6 +16,8 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 
+import tw.hoonsor.log.HLog;
+
 /** 所有與系統媒體庫往來的入口。 */
 public final class Media {
 
@@ -84,6 +86,7 @@ public final class Media {
                     MediaStore.Files.FileColumns.DATE_MODIFIED + " DESC");
             return readItems(cur);
         } catch (Throwable t) {
+            HLog.e("Media", "媒體庫查詢失敗（照片牆會是空的）", t);
             return new ArrayList<Item>();
         } finally {
             if (cur != null) try { cur.close(); } catch (Throwable ignored) { }
@@ -106,6 +109,7 @@ public final class Media {
             cur = c.getContentResolver().query(filesUri(), PROJ, args, null);
             return readItems(cur);
         } catch (Throwable t) {
+            HLog.w("Media", "查詢系統垃圾桶失敗", t);
             return new ArrayList<Item>();
         } finally {
             if (cur != null) try { cur.close(); } catch (Throwable ignored) { }
@@ -198,9 +202,11 @@ public final class Media {
 
     public static void requestTrash(Activity a, List<Uri> uris, boolean trash, int reqCode) {
         try {
+            HLog.i("Media", "要求系統確認：" + (trash ? "移到垃圾桶 " : "從垃圾桶還原 ") + uris.size() + " 個");
             PendingIntent pi = MediaStore.createTrashRequest(a.getContentResolver(), uris, trash);
             a.startIntentSenderForResult(pi.getIntentSender(), reqCode, null, 0, 0, 0);
         } catch (Throwable t) {
+            HLog.e("Media", "建立垃圾桶請求失敗（" + uris.size() + " 個）", t);
             Ui.toast(a, "系統不允許這次操作：" + t.getClass().getSimpleName()
                     + (t.getMessage() == null ? "" : ("\n" + t.getMessage())));
         }
@@ -208,9 +214,11 @@ public final class Media {
 
     public static void requestDelete(Activity a, List<Uri> uris, int reqCode) {
         try {
+            HLog.i("Media", "要求系統確認：永久刪除 " + uris.size() + " 個");
             PendingIntent pi = MediaStore.createDeleteRequest(a.getContentResolver(), uris);
             a.startIntentSenderForResult(pi.getIntentSender(), reqCode, null, 0, 0, 0);
         } catch (Throwable t) {
+            HLog.e("Media", "建立刪除請求失敗（" + uris.size() + " 個）", t);
             Ui.toast(a, "系統不允許這次操作：" + t.getClass().getSimpleName()
                     + (t.getMessage() == null ? "" : ("\n" + t.getMessage())));
         }
@@ -218,9 +226,11 @@ public final class Media {
 
     public static void requestWrite(Activity a, List<Uri> uris, int reqCode) {
         try {
+            HLog.i("Media", "要求系統確認：寫入（移動）" + uris.size() + " 個");
             PendingIntent pi = MediaStore.createWriteRequest(a.getContentResolver(), uris);
             a.startIntentSenderForResult(pi.getIntentSender(), reqCode, null, 0, 0, 0);
         } catch (Throwable t) {
+            HLog.e("Media", "建立寫入請求失敗（" + uris.size() + " 個）", t);
             Ui.toast(a, "系統不允許這次操作：" + t.getClass().getSimpleName()
                     + (t.getMessage() == null ? "" : ("\n" + t.getMessage())));
         }
@@ -235,7 +245,9 @@ public final class Media {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath);
                 if (r.update(items.get(i).uri(), v, null, null) > 0) ok++;
-            } catch (Throwable ignored) { }
+            } catch (Throwable t) {
+                HLog.e("Media", "移動第 " + (i + 1) + "／" + items.size() + " 個失敗", t);
+            }
         }
         return ok;
     }

@@ -15,6 +15,8 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import tw.hoonsor.log.HLog;
+
 /** 全 App 共用的照片清單與整理狀態。 */
 public class Store {
 
@@ -41,7 +43,7 @@ public class Store {
 
     public void notifyChanged() {
         for (int i = listeners.size() - 1; i >= 0; i--) {
-            try { listeners.get(i).onStoreChanged(); } catch (Throwable ignored) { }
+            try { listeners.get(i).onStoreChanged(); } catch (Throwable t) { HLog.e("Store", "畫面更新失敗", t); }
         }
     }
 
@@ -52,7 +54,12 @@ public class Store {
         final boolean video = Prefs.showVideo(app);
         new Thread(new Runnable() {
             @Override public void run() {
+                final long t0 = System.currentTimeMillis();
                 final ArrayList<Item> items = Media.query(app, video);
+                int nv = 0;
+                for (int k = 0; k < items.size(); k++) if (items.get(k).video) nv++;
+                HLog.i("Store", "媒體掃描完成：照片 " + (items.size() - nv) + "、影片 " + nv
+                        + (video ? "" : "（不含影片）") + "，花 " + (System.currentTimeMillis() - t0) + " ms");
                 Collections.sort(items, new Comparator<Item>() {
                     @Override public int compare(Item a, Item b) {
                         return Long.compare(b.timeMs, a.timeMs);

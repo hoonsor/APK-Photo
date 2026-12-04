@@ -125,7 +125,9 @@ Swipe              檢視器手勢判斷：鎖定方向、門檻、快速甩動�
 Share              ACTION_SEND(_MULTIPLE)＋ClipData＋讀取授權
 Backup             JSON 匯出／匯入（SAF），還原為合併；writeTo(Context, OutputStream) 是匯出核心（每日自動備份也用它）
 PhotoBoxBackupSource 每日自動備份的內容來源（manifest meta-data tw.hoonsor.backup.SOURCE 指到這裡）
-tw/hoonsor/backup/ AutoBackup＋BackupJobService：hoonsor-kit android-auto-backup 1.0.0（D30），lambda 已改匿名類別（見坑 16）
+tw/hoonsor/backup/ AutoBackup＋BackupJobService：hoonsor-kit android-auto-backup 1.1.0（D30、D31；1.1.0 起模組本身就不用 lambda，直接覆蓋即可）
+tw/hoonsor/log/    HLog＋HLogProvider：hoonsor-kit android-logkit 1.0.0（D32）：問題排查紀錄與一鍵匯出
+App                v1.6.0 新增的 Application：HLog.init → AutoBackup.logger → AutoBackup.ensureScheduled
 BackupMatch        備份項目 ↔ 目前項目的比對（純 Java，JVM 測試）
 Geo                影片 ISO 6709 位置字串解析（純 Java）
 Store            ★ 全 App 共用的照片清單與整理狀態（單例＋Listener），載入時一併載入相簿
@@ -224,6 +226,9 @@ album_items(album_id, media_id, ts, PRIMARY KEY(album_id, media_id))
 | D29 | 「送到資料包」只交讀取授權給賈維斯資料包（`Share.toDataPack`，manifest `<queries>` 判斷有沒有安裝），不在本 App 做 OCR 或連網 | 2026-10-31 倬定案：本 App 無 Gradle、無第三方函式庫，且承諾照片不經網路（D4） | 把 OCR 放進本 App：要重寫建置並打破 D4 |
 | D30 | v1.5.0 每日自動備份用共用模組 hoonsor-kit `android-auto-backup`（`java/tw/hoonsor/backup/`）：JobScheduler 每天把 `Backup.writeTo` 的 JSON 用 MediaStore 寫到 `Documents/HoonsorBackup/PhotoBox/`（LAB 版 `PhotoBox-LAB`，由 `PhotoBoxBackupSource` 依行程名稱判斷），內容沒變不另存、只留 7 份；Dropsync 同步到 Dropbox | 2026-11-10 倬要所有自製 APP 定期備份到 Dropbox，選「APP 存同一資料夾＋Dropsync」；不需新權限、不連網（D4） | 2026-10-10 提案的「SAF 長期授權＋定期覆寫同一檔」：要使用者先選位置、各 APP 做法不一；Drive／Dropbox API：要網路與 OAuth |
 
+| D31 | v1.6.0 自動備份可自選資料夾：更多 → 備份與還原 →「選擇備份資料夾」用 `ACTION_OPEN_DOCUMENT_TREE`，結果由 `MainActivity.REQ_BACKUP_FOLDER` 轉給 `MorePage.onFolderPicked` → `AutoBackup.setCustomFolder`；選過才顯示「改回預設資料夾」 | 2026-12-05 倬要每個 APP 的備份資料夾都能自己選；SAF 不需新權限、不連網（D4） | 只能用預設資料夾（倬要求可選）；自己存 Uri 自己寫（模組 1.1.0 已處理永久權限與 lastError） |
+| D32 | v1.6.0 問題排查紀錄用 hoonsor-kit `android-logkit`（`java/tw/hoonsor/log/`）：新增 `App`（Application）最先 `HLog.init(…, "PhotoBox"／"PhotoBox-LAB")`；設定頁「問題排查紀錄」卡片（分享 Log、存成檔案＝`REQ_LOG_SAVE`→`SettingsPage.onLogSave`、清除）；`HLogProvider` authority 寫死 `com.photobox.sorter.hlog`，`build.sh --lab` 改成 `.lab.hlog` | 2026-12-05 倬要每個 APP 都能一鍵匯出 Log 給 AI 排查；本 App 沒有 androidx，模組自帶最小 provider；aapt2 改套件名不會改 provider authority，不改的話兩版同時安裝會衝突、LAB 版也找不到 provider | 用 androidx FileProvider（沒有 androidx）；用 `android.util.Log`（拿不到、無法匯出） |
+
 **待倬決定（2026-10-10 討論過，尚未回覆）**
 - ~~定期自動備份到雲端硬碟／Dropbox~~：2026-11-10 已定案並在 v1.5.0 實作（D30）。
 - 串接 MiniMax M3（國際版，Anthropic 相容 API，支援圖片）判斷待刪照片：需要網路權限，打破 D4。
@@ -239,6 +244,8 @@ album_items(album_id, media_id, ts, PRIMARY KEY(album_id, media_id))
 - 功能改變時更新 `README.md`；動作改變時同步 `docs/AGENT_API.md` 與 `docs/agent-manifest.json`；架構或踩坑時更新本檔
 - 寫入／刪除媒體用 `it.uri()`，走 `Media` 的 PendingIntent 流程；狀態走 `Store`；相簿走 `Albums`
 - 新的純邏輯抽成不引用 Android 的類別並補 JVM 測試
+- **問題排查紀錄（v1.6.0 起）**：新功能的關鍵結果與所有 catch 到的例外都寫 `HLog`（`HLog.i/w/e(tag, msg[, t])`，tag 用 `Media`／`Store`／`Backup`／`Db`／`Share`／`Editor`／`Update`／`Perm`／`Main`）。
+  只記數量與結果（同意／取消／成功幾個），**不記照片檔名、相簿名稱或任何使用者內容全文**；`catch (Throwable ignored)` 只留給 close／recycle 這類真的不重要的地方
 - 做不到就直說原因
 
 **Ask（先問倬）**
@@ -286,6 +293,9 @@ album_items(album_id, media_id, ts, PRIMARY KEY(album_id, media_id))
 17. **自動備份（D30）在背景執行緒跑、App 可能根本沒開**：`Backup.writeTo` 不能假設 `Store` 已載入，
     非主執行緒時自己讀 MediaStore／DB（`Backup.snapshot`）；讀不到完整照片清單就丟例外讓這次失敗，
     不要寫出空備份（只留 7 份，會把好的舊備份擠掉）。自動備份檔不寫 `exported` 時間，否則「內容沒變不另存」失效。
+18. **XML 註解裡不能有 `--`**：AndroidManifest 註解寫到 `--rename-manifest-package` 會讓 aapt2 link 報 `not well-formed (invalid token)`（v1.6.0 踩過）。
+19. **`HLogProvider` 的 authority 由 build.sh 依版本改寫**（D32）：`build.sh` 一律把 Manifest 複製到 `build/AndroidManifest.xml` 再給 aapt2，LAB 版把 `com.photobox.sorter.hlog` 換成 `.lab.hlog`，沒換到會停下來。改 Manifest 的 provider 時兩邊要一起看。
+20. **Windows 跑 `tests/run.sh` 時 `ANDROID_HOME` 要用 Git Bash 路徑**（`/c/Users/<你>/AppData/Local/Android/Sdk`）：寫成 `C:\...` 時 `cygpath -wp` 會把 `C:` 當成分隔符號拆開，HLogTest 會找不到 `android.os.Parcelable`（AutoBackupTest 剛好不碰 Android 類別所以看不出來）。
 
 ## 8. 倬的偏好
 

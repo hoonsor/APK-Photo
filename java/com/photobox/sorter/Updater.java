@@ -26,6 +26,8 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
+import tw.hoonsor.log.HLog;
+
 /**
  * App 內更新（移植自鬧鐘 APP 的 update 套件）：查 GitHub 最新正式版 → 下載 APK 到快取 →
  * 用 PackageInstaller 安裝。網路權限只用在這裡，照片與相簿資料不會經過任何網路。
@@ -137,7 +139,7 @@ public final class Updater {
             if (r == null) res.error = "最新版沒有可下載的 APK";
             else if (UpdateVersion.isNewer(r.tag, currentVersion(c))) res.release = r;
         } catch (Exception e) {
-            Log.w(TAG, "檢查更新失敗", e);
+            HLog.w("Update", "檢查更新失敗", e);
             res.error = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
         }
         return res;

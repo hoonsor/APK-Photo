@@ -8,6 +8,8 @@ import android.database.sqlite.SQLiteOpenHelper;
 
 import java.util.HashMap;
 
+import tw.hoonsor.log.HLog;
+
 /** 整理狀態與相似度雜湊的本機資料庫。 */
 public class Db extends SQLiteOpenHelper {
 
@@ -73,7 +75,8 @@ public class Db extends SQLiteOpenHelper {
                 db.insertWithOnConflict("trashed", null, v, SQLiteDatabase.CONFLICT_REPLACE);
             }
             db.setTransactionSuccessful();
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            HLog.e("Db", "資料庫操作失敗", t);
         } finally {
             try { if (db != null) db.endTransaction(); } catch (Throwable ignored) { }
         }
@@ -95,7 +98,8 @@ public class Db extends SQLiteOpenHelper {
                 it.timeMs = cur.getLong(4);
                 out.add(it);
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            HLog.e("Db", "資料庫操作失敗", t);
         } finally { if (cur != null) cur.close(); }
         return out;
     }
@@ -109,7 +113,8 @@ public class Db extends SQLiteOpenHelper {
                 db.delete("trashed", "media_id=?", new String[]{ String.valueOf(items.get(i).id) });
             }
             db.setTransactionSuccessful();
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            HLog.e("Db", "資料庫操作失敗", t);
         } finally {
             try { if (db != null) db.endTransaction(); } catch (Throwable ignored) { }
         }
@@ -125,7 +130,8 @@ public class Db extends SQLiteOpenHelper {
         try {
             cur = getReadableDatabase().rawQuery("SELECT media_id,state FROM status", null);
             while (cur.moveToNext()) m.put(cur.getLong(0), cur.getInt(1));
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            HLog.e("Db", "資料庫操作失敗", t);
         } finally { if (cur != null) cur.close(); }
         return m;
     }
@@ -163,7 +169,8 @@ public class Db extends SQLiteOpenHelper {
                 }
             }
             db.setTransactionSuccessful();
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            HLog.e("Db", "資料庫操作失敗", t);
         } finally {
             try { if (db != null) db.endTransaction(); } catch (Throwable ignored) { }
         }
@@ -181,7 +188,8 @@ public class Db extends SQLiteOpenHelper {
         try {
             cur = getReadableDatabase().rawQuery("SELECT media_id,hash,sig FROM ahash", null);
             while (cur.moveToNext()) m.put(cur.getLong(0), new long[]{cur.getLong(1), cur.getLong(2)});
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            HLog.e("Db", "資料庫操作失敗", t);
         } finally { if (cur != null) cur.close(); }
         return m;
     }
@@ -200,7 +208,8 @@ public class Db extends SQLiteOpenHelper {
                 db.insertWithOnConflict("ahash", null, v, SQLiteDatabase.CONFLICT_REPLACE);
             }
             db.setTransactionSuccessful();
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            HLog.e("Db", "資料庫操作失敗", t);
         } finally {
             try { if (db != null) db.endTransaction(); } catch (Throwable ignored) { }
         }

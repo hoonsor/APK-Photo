@@ -8,6 +8,8 @@ import android.net.Uri;
 import java.util.ArrayList;
 import java.util.List;
 
+import tw.hoonsor.log.HLog;
+
 /**
  * 透過系統分享選單送出照片／影片（LINE、Dropbox、Google 雲端硬碟等都會出現在選單裡）。
  *
@@ -25,6 +27,7 @@ public final class Share {
             chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             a.startActivity(chooser);
         } catch (Throwable t) {
+            HLog.e("Share", "開啟分享選單失敗（" + items.size() + " 個）", t);
             Ui.toast(a, "無法開啟分享選單：" + t.getClass().getSimpleName());
         }
     }
@@ -44,6 +47,7 @@ public final class Share {
             i.setPackage(target);
             a.startActivity(i);
         } catch (Throwable t) {
+            HLog.e("Share", "送到資料包失敗（" + photos.size() + " 張）", t);
             Ui.toast(a, "無法送到資料包：" + t.getClass().getSimpleName());
         }
     }

@@ -85,6 +85,39 @@ public class HLogTest {
         ok(st.contains("…（共"), "stackText 有截斷說明");
         ok(st.split("\n", -1).length <= 61, "stackText 最多 61 行");
 
+        // ---------- 1.1.0 傳給 Claude ----------
+        Calendar uc = Calendar.getInstance();
+        uc.set(2026, 11, 6, 7, 31, 5);
+        String un = HLog.uploadName("PhotoBox-LAB", uc.getTime());
+        eq("PhotoBox-LAB-log-20261206-073105.txt", un, "uploadName 到秒");
+        ok(HLog.isUploadName(un, "PhotoBox-LAB"), "isUploadName");
+        ok(HLog.isUploadName("PhotoBox-LAB-log-20261206-073105 (1).txt", "PhotoBox-LAB"), "isUploadName 重名後綴");
+
+        java.util.List<String> names = java.util.Arrays.asList(
+                "PhotoBox-log-20261201-070000.txt", "PhotoBox-log-20261202-070000.txt", "PhotoBox-log-20261203-070000.txt",
+                "PhotoBox-log-20261204-070000.txt", "PhotoBox-log-20261205-070000.txt", "PhotoBox-log-20261206-070000.txt",
+                "PhotoBox-log-20261206-080000.txt",
+                "PhotoBox-LAB-log-20261101-070000.txt",
+                "PhotoBox-20261101-0700.zip",
+                "PhotoBox-log-20261101-0700.txt",
+                "VoiceHub-backup-20261101-0700.zip");
+        eq(java.util.Arrays.asList("PhotoBox-log-20261202-070000.txt", "PhotoBox-log-20261201-070000.txt"),
+                HLog.uploadsToDelete(names, "PhotoBox", 5), "只刪自己的舊上傳檔");
+        eq(new java.util.ArrayList<String>(), HLog.uploadsToDelete(names, "PhotoBox-LAB", 5), "LAB 版不動別人的檔");
+
+        long h = 60L * 60 * 1000;
+        long now = 1000L * h;
+        eq(HLog.REASON_DAILY, HLog.autoReason(now, 0, 0, false), "從沒上傳過");
+        ok(HLog.autoReason(now, now - 2 * h, 0, false) == null, "2 小時前傳過");
+        eq(HLog.REASON_DAILY, HLog.autoReason(now, now - 21 * h, 0, false), "超過 20 小時");
+        eq(HLog.REASON_CRASH, HLog.autoReason(now, now - h, 0, true), "閃退優先");
+        ok(HLog.autoReason(now, now - h, now - 60000, true) == null, "10 分鐘內閃退已傳過");
+        eq(HLog.REASON_DAILY, HLog.autoReason(now, now + h, 0, false), "時鐘被調回去");
+        ok(HLog.isAbnormalExit(4) && HLog.isAbnormalExit(5) && HLog.isAbnormalExit(6), "閃退／原生閃退／ANR");
+        ok(!HLog.isAbnormalExit(13) && !HLog.isAbnormalExit(2) && !HLog.isAbnormalExit(10), "被系統殺不算閃退");
+        eq("內部儲存空間/Dropsync/", HLog.treeLabel("primary:Dropsync"), "treeLabel");
+        eq("內部儲存空間/", HLog.treeLabel("primary:"), "treeLabel 根");
+
         System.out.println("HLogTest：" + checks + " 項檢查，" + fails + " 項失敗");
         if (fails > 0) System.exit(1);
     }

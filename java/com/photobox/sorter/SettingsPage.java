@@ -24,6 +24,7 @@ public class SettingsPage extends Page {
 
     private TextView statsText;
     private TextView logStatus;
+    private TextView logUploadStatus;
     private boolean logBusy;
 
     public SettingsPage(MainActivity a) { super(a); }
@@ -200,7 +201,45 @@ public class SettingsPage extends Page {
         c.addView(Ui.space(a, 8));
         logStatus = Ui.tv(a, "", 12.5f, T.FAINT, false);
         c.addView(logStatus, Ui.lpW());
+        c.addView(Ui.space(a, 4));
+        logUploadStatus = Ui.tv(a, "", 12.5f, T.FAINT, false);
+        logUploadStatus.setLineSpacing(Ui.dp(a, 2), 1f);
+        c.addView(logUploadStatus, Ui.lpW());
         c.addView(Ui.space(a, 12));
+
+        final TextView upload = Ui.btn(a, "傳給 Claude", T.PRIMARY, 0xFF0B0E16);
+        upload.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (logBusy) return;
+                logBusy = true;
+                upload.setEnabled(false);
+                upload.setText("整理中…");
+                HLog.uploadAsync(a, HLog.REASON_MANUAL, new HLog.UploadCallback() {
+                    @Override public void onDone(final String fileName, final String error) {
+                        a.runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                logBusy = false;
+                                upload.setEnabled(true);
+                                upload.setText("傳給 Claude");
+                                if (error == null) {
+                                    Ui.toast(a, "已存成 " + fileName + "，Dropsync 同步後 Claude 就能讀");
+                                } else {
+                                    Ui.toast(a, "上傳失敗：" + error);
+                                }
+                                refreshLogStatus();
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        c.addView(upload, Ui.lpW());
+
+        c.addView(switchRow("自動傳給 Claude",
+                "每天一次，閃退或沒有回應後下次打開也會自動傳。存在跟每日備份同一個資料夾，只留最近 5 份。",
+                HLog.isAutoUpload(a), new CompoundButton.OnCheckedChangeListener() {
+                    @Override public void onCheckedChanged(CompoundButton b, boolean on) { HLog.setAutoUpload(a, on); }
+                }), Ui.lpW());
 
         final TextView share = Ui.btnGhost(a, "分享 Log", T.PRIMARY);
         share.setOnClickListener(new View.OnClickListener() {
@@ -232,7 +271,9 @@ public class SettingsPage extends Page {
                 }, "hlog-share").start();
             }
         });
-        c.addView(share, Ui.lpW());
+        LinearLayout.LayoutParams shlp = Ui.lpW();
+        shlp.topMargin = Ui.dp(a, 4);
+        c.addView(share, shlp);
 
         TextView save = Ui.btnGhost(a, "存成檔案", T.PRIMARY);
         save.setOnClickListener(new View.OnClickListener() {
@@ -271,6 +312,9 @@ public class SettingsPage extends Page {
 
     private void refreshLogStatus() {
         if (logStatus != null) logStatus.setText(HLog.statusText(a));
+        if (logUploadStatus != null) {
+            logUploadStatus.setText(HLog.uploadStatusText(a) + "\n上傳到：" + HLog.uploadFolderLabel(a));
+        }
     }
 
     /** 「存成檔案」的結果（MainActivity.onActivityResult 轉過來）：在背景寫檔，避免卡住畫面 */

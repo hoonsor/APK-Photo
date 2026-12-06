@@ -126,7 +126,7 @@ Share              ACTION_SEND(_MULTIPLE)＋ClipData＋讀取授權
 Backup             JSON 匯出／匯入（SAF），還原為合併；writeTo(Context, OutputStream) 是匯出核心（每日自動備份也用它）
 PhotoBoxBackupSource 每日自動備份的內容來源（manifest meta-data tw.hoonsor.backup.SOURCE 指到這裡）
 tw/hoonsor/backup/ AutoBackup＋BackupJobService：hoonsor-kit android-auto-backup 1.1.0（D30、D31；1.1.0 起模組本身就不用 lambda，直接覆蓋即可）
-tw/hoonsor/log/    HLog＋HLogProvider：hoonsor-kit android-logkit 1.0.0（D32）：問題排查紀錄與一鍵匯出
+tw/hoonsor/log/    HLog＋HLogProvider：hoonsor-kit android-logkit 1.1.0（D32、D33）：問題排查紀錄與一鍵匯出
 App                v1.6.0 新增的 Application：HLog.init → AutoBackup.logger → AutoBackup.ensureScheduled
 BackupMatch        備份項目 ↔ 目前項目的比對（純 Java，JVM 測試）
 Geo                影片 ISO 6709 位置字串解析（純 Java）
@@ -228,6 +228,7 @@ album_items(album_id, media_id, ts, PRIMARY KEY(album_id, media_id))
 
 | D31 | v1.6.0 自動備份可自選資料夾：更多 → 備份與還原 →「選擇備份資料夾」用 `ACTION_OPEN_DOCUMENT_TREE`，結果由 `MainActivity.REQ_BACKUP_FOLDER` 轉給 `MorePage.onFolderPicked` → `AutoBackup.setCustomFolder`；選過才顯示「改回預設資料夾」 | 2026-12-05 倬要每個 APP 的備份資料夾都能自己選；SAF 不需新權限、不連網（D4） | 只能用預設資料夾（倬要求可選）；自己存 Uri 自己寫（模組 1.1.0 已處理永久權限與 lastError） |
 | D32 | v1.6.0 問題排查紀錄用 hoonsor-kit `android-logkit`（`java/tw/hoonsor/log/`）：新增 `App`（Application）最先 `HLog.init(…, "PhotoBox"／"PhotoBox-LAB")`；設定頁「問題排查紀錄」卡片（分享 Log、存成檔案＝`REQ_LOG_SAVE`→`SettingsPage.onLogSave`、清除）；`HLogProvider` authority 寫死 `com.photobox.sorter.hlog`，`build.sh --lab` 改成 `.lab.hlog` | 2026-12-05 倬要每個 APP 都能一鍵匯出 Log 給 AI 排查；本 App 沒有 androidx，模組自帶最小 provider；aapt2 改套件名不會改 provider authority，不改的話兩版同時安裝會衝突、LAB 版也找不到 provider | 用 androidx FileProvider（沒有 androidx）；用 `android.util.Log`（拿不到、無法匯出） |
+| D33 | v1.7.0 android-logkit 升 1.1.0「傳給 Claude」：設定頁問題排查紀錄卡片第一顆主要按鈕「傳給 Claude」（`HLog.uploadAsync`）、上傳狀態＋資料夾、開關「自動傳給 Claude」；本 App 的 Agent API 只有規劃版（`docs/agent-manifest.json` status=planned、沒有 provider），所以**不做**語音動作 `log_upload`，等 Agent API 實作時再加 | 倬要省掉「匯出→傳電腦→貼給 Claude」：Log 進備份資料夾，Dropsync 同步後 Claude 直接讀；沒有 provider 就沒有地方掛語音動作 | 為了 `log_upload` 先實作整個 Agent API（要先處理 signature 權限，範圍遠大於本次） |
 
 **待倬決定（2026-10-10 討論過，尚未回覆）**
 - ~~定期自動備份到雲端硬碟／Dropbox~~：2026-11-10 已定案並在 v1.5.0 實作（D30）。

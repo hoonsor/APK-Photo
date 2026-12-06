@@ -8,7 +8,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 版本 | **v1.6.0**（versionCode 10600），2026-12-05 在分支 `feat/logkit-backup`（worktree `D:\dev\wt\APK-Photo-logkit`，未合進 main、未推 tag）；main 上是 v1.5.0 |
+| 版本 | **v1.7.0**（versionCode 10700），2026-12-06 在分支 `feat/log-upload`（worktree `D:\dev\wt\APK-Photo-logkit`，未合進 main、未推 tag）；v1.6.0（分支 `feat/logkit-backup`）已在 origin/main（本機參照，當時 `git fetch` 網路不通，未與遠端核對） |
 | 套件 | `com.photobox.sorter`（LAB：`com.photobox.sorter.lab`） |
 | 支援 | Android 11（API 30）以上，targetSdk 34 |
 | 建置 | aapt2＋ecj／javac＋d8＋apksigner（純 Android Framework，無 AndroidX，不用 Gradle），見 `AGENTS.md` 第 3 節；GitHub Actions 自動發布 |
@@ -38,6 +38,7 @@
 - [ ] Agent API（`describe`／`execute`／`health`）——全部動作規劃中，見 `docs/AGENT_API.md`
 - [x] 改用共用簽章 `hoonsor-release.jks`＋GitHub Actions 建置發布、App 內更新（v1.2.0，2026-10-18）
 - [x] 每日自動備份到 `Documents/HoonsorBackup/PhotoBox/`，Dropsync 同步到 Dropbox（v1.5.0，2026-11-10，hoonsor-kit android-auto-backup；待實機驗證）
+- [x] 傳給 Claude（Log 自動上傳到備份資料夾，android-logkit 1.1.0）（v1.7.0，2026-12-06；沒有語音動作：Agent API 還是規劃版；待實機驗證）
 - [x] 自動備份可自選資料夾、問題排查紀錄（匯出 Log）（v1.6.0，2026-12-05，hoonsor-kit android-auto-backup 1.1.0＋android-logkit 1.0.0；待實機驗證）
 - [ ] AI（MiniMax M3）輔助判斷待刪照片（等倬決定）
 - [ ] 健康檢查頁、備份改 zip 格式與「分享備份檔」（倬 APP 標準要求，尚未做）
@@ -79,6 +80,8 @@ commit 欄：2026-10-13 之前沒有 git，標「—」。
 從倬的截圖與回報看得出已經可以用的：v1.1.1 起的多選、左側相簿欄、雙指縮放；v1.1.6 的往右滑進入相簿整理。
 其餘只通過編譯與邏輯測試：
 
+- [ ] v1.7.0 更多 → 設定 → 問題排查紀錄 →「傳給 Claude」：按鈕變「整理中…」後 Toast「已存成 PhotoBox-log-….txt…」，檔案出現在 `Documents/HoonsorBackup/PhotoBox/`（LAB 版 `PhotoBox-LAB/`，或自選的備份資料夾）並由 Dropsync 同步到 Dropbox；卡片顯示「上次上傳：…」與「上傳到：…」
+- [ ] v1.7.0「自動傳給 Claude」開關關掉後離開設定頁再回來仍是關；開著時隔天（或閃退後下次打開）資料夾多一份，只留最近 5 份
 - [ ] v1.6.0 更多 → 備份與還原 →「選擇備份資料夾」實際選一個資料夾（模擬器選資料夾會讓 System UI ANR，只能實機）→ 卡片顯示「自選資料夾：…」→「立即備份」後檔案出現在該資料夾；「改回預設資料夾」後回到 `Documents/HoonsorBackup/PhotoBox/`
 - [ ] v1.6.0 更多 → 設定 → 問題排查紀錄：「存成檔案」選位置存檔、「分享 Log」分享到 LINE／雲端硬碟，打開檔案確認有 App 啟動、媒體掃描數量、刪除結果，且沒有照片檔名
 - [ ] v1.6.0 正式版與 LAB 版同時安裝不衝突（兩版的 HLogProvider authority 不同），LAB 版分享 Log 正常
@@ -138,6 +141,7 @@ commit 欄：2026-10-13 之前沒有 git，標「—」。
 
 | 日期 | 電腦 | 完成 | 決定＋原因 | 放棄＋原因 | 未完成 | 下一步 | 環境注意事項 |
 |---|---|---|---|---|---|---|---|
+| 2026-12-06 | A（子代理） | v1.7.0（分支 `feat/log-upload`，worktree `D:\dev\wt\APK-Photo-logkit`）：android-logkit 升 1.1.0（`HLog.java` 覆蓋，專案版沒有自己的改動）；`SettingsPage.buildLogCard` 加「傳給 Claude」主要按鈕、上傳狀態＋資料夾、「自動傳給 Claude」開關，「分享 Log」改次要；`tests/HLogTest.java` 補 1.1.0 測試（48 項）；README、AGENTS.md（D33）、本檔同步 | 不做語音動作 `log_upload`：`docs/agent-manifest.json` 是規劃版（status=planned）、程式裡沒有 AgentProvider，沒地方掛；版號 1.7.0（versionCode 10700） | 為了語音動作先實作整個 Agent API（要換 signature 權限、範圍太大） | 合併、push、tag 由主線做；實機驗證見「待實機驗證」v1.7.0 兩項 | 主線合併後發版；之後實作 Agent API 時加 `log_upload`（範本：APK-VoiceHub／APK-GestureBox） | `git fetch` 網路不通，worktree 用本機 origin/main（4795f53）建立；建置用一次性 debug 金鑰（scratchpad，未進 repo），無新環境變數 |
 | 2026-12-05 | A | v1.6.0（分支 `feat/logkit-backup`，worktree `D:\dev\wt\APK-Photo-logkit`）：android-auto-backup 升 1.1.0（直接覆蓋模組檔，1.1.0 已不用 lambda）＋自選備份資料夾；放入 android-logkit 1.0.0（`java/tw/hoonsor/log/`）、新增 `App`、設定頁「問題排查紀錄」卡片；記錄點：`Store.load` 媒體掃描數量與耗時、`Media` 查詢失敗與刪除／垃圾桶／寫入請求、`MainActivity`／`ViewerActivity` 系統確認結果與移動成功數、相片權限結果、`Backup` 手動匯出／還原、`Db`／`Share`／`EditorActivity`／`Updater` 的例外；`tests/HLogTest.java`（33 項）＋AutoBackupTest 補 treeLabel；`tests/run.sh` 全過；`build.sh` 正式版與 LAB 版都建置成功（臨時金鑰，只驗證能編譯） | 排程與 Log 初始化移到新的 `App`（Application），MainActivity 不再呼叫 ensureScheduled；Log 卡片放在設定頁（備份頁已經很長）、自選資料夾放在備份頁的自動備份卡；只記數量不記檔名（照片檔名常含人名、日期）；LAB 版 provider authority 由 build.sh 改寫（aapt2 改套件名不改 authority） | 在 Manifest 用 `${applicationId}`（非 Gradle 專案沒有）；把 Log 卡片放備份頁 | 實機驗證（自選資料夾、存成檔案、分享到 LINE／雲端硬碟）、合併、推 tag | 主線檢視 → 合進 main（先打 `pre-merge-v1.6.0`）→ 倬實機驗證上方 v1.6.0 各項 → 推 `v1.6.0` tag | Windows 跑 `tests/run.sh` 要 `ANDROID_HOME=/c/Users/hoonsor/AppData/Local/Android/Sdk`（Git Bash 格式，見 AGENTS 坑 20）、JDK `C:/Users/hoonsor/.jdks/jbr-21.0.11` 放進 PATH |
 | 2026-11-10 | A（推定：本機有 D:\dev 與 jbr-21.0.11） | v1.5.0 每日自動備份（分支 `feat/auto-backup`，worktree `D:\dev\APK-Photo-backup`）：放入 hoonsor-kit android-auto-backup 1.0.0（`java/tw/hoonsor/backup/`）、`PhotoBoxBackupSource`、`Backup.writeTo`、更多頁自動備份卡、`tests/AutoBackupTest.java`；`tests/run.sh` 全過；`build.sh` 正式版與 LAB 版都建置成功（臨時金鑰簽章，只驗證能編譯，APK 不發布） | 名稱用 PhotoBox（與套件、備份格式、資料庫一致），LAB 版依行程名稱改用 `PhotoBox-LAB`（本專案沒有 BuildConfig）；模組兩個檔的 lambda 改成匿名類別（`javac -bootclasspath android.jar` 沒有 LambdaMetafactory，lambda 編不過）；自動備份不寫 `exported` 時間、整理標記依 id 排序（讓「內容沒變不另存」有效）；背景執行時自己讀 MediaStore／DB，不碰主執行緒的 Store；讀不到完整照片清單就讓這次失敗 | 加 `RECEIVE_BOOT_COMPLETED`（新增權限要先問倬）；改 build.sh 讓 lambda 能編（改建置方式要先問倬） | 合併、實機驗證、推 tag | 見上方「下一步」第 9 項 | 本機建置：`ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk`（build-tools 36.0.0、platforms android-35）、JDK `C:/Users/hoonsor/.jdks/jbr-21.0.11`、用 Git Bash 執行；`tests/run.sh` 的 AutoBackupTest 需要 android.jar（ANDROID_HOME），找不到會跳過 |
 | 2026-11-03 | A（家裡） | 把 `feat/send-to-datapack` 快轉合併進 main，版本改 v1.4.0 | 不另加權限、不連網，只用 `<queries>` 判斷資料包有沒有裝；先發 `latest` 測試版，等倬實機測過再推 tag | — | 實機驗證、推 v1.4.0 tag | 見上方「下一步」第 4 項 | 合併前打了 tag `pre-merge-v1.4.0`（指向 88750b0），可回滾 |
@@ -150,6 +154,15 @@ commit 欄：2026-10-13 之前沒有 git，標「—」。
 | 2026-10-13 | A（家裡） | 補齊 AGENTS.md、README、docs/AGENT_API、manifest；第一次推上 `hoonsor/APK-Photo`；build.sh 改讀 `PB_KS_PASS` | 金鑰與密碼不進 repo（repo 公開）；repo 根目錄＝原 photobox 內容；程式暫不搬到 dev/APK-Photo（不用 Gradle） | 立即換共用簽章（要卸載重裝） | Agent API、共用簽章 | 見上方「下一步」 | 建置前要把 keystore.p12 放到專案根目錄並設定 PB_KS_PASS |
 
 ## 版本詳細紀錄（每版做了什麼、為什麼）
+
+### v1.7.0 — 2026-12-06
+**問題排查紀錄加「傳給 Claude」：Log 自動存進備份資料夾，Dropsync 同步後電腦上的 Claude 直接讀。**
+
+為什麼：倬要省掉「手機匯出 → 傳到電腦 → 貼給 Claude」。
+
+- 更多 → 設定 → 問題排查紀錄：新增主要按鈕「傳給 Claude」（整理中…→存成 `PhotoBox-log-年月日-時分秒.txt`，只留最近 5 份）、上傳狀態與資料夾、開關「自動傳給 Claude」（每天一次＋閃退後）；「分享 Log」改成次要樣式。
+- android-logkit 1.0.0 → 1.1.0；`tests/HLogTest.java` 加 1.1.0 的檔名、保留份數、自動上傳時機、閃退判定、資料夾顯示測試。
+- 沒有新增權限。沒有語音動作：Agent API 仍是規劃版（無 provider）。
 
 ### v1.6.0 — 2026-12-05
 **自動備份可以自己選資料夾；新增「問題排查紀錄」，出問題時一鍵匯出給 AI 看。**

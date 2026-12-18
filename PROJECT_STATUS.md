@@ -8,7 +8,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 版本 | **v1.7.0**（versionCode 10700），2026-12-06 在分支 `feat/log-upload`（worktree `D:\dev\wt\APK-Photo-logkit`，未合進 main、未推 tag）；v1.6.0（分支 `feat/logkit-backup`）已在 origin/main（本機參照，當時 `git fetch` 網路不通，未與遠端核對） |
+| 版本 | **v1.8.0**（versionCode 10800），2026-12-19 在分支 `feat/v1.8.0-backup-trigger` 合進 main（未推正式 tag `v1.8.0`，等倬決定） |
 | 套件 | `com.photobox.sorter`（LAB：`com.photobox.sorter.lab`） |
 | 支援 | Android 11（API 30）以上，targetSdk 34 |
 | 建置 | aapt2＋ecj／javac＋d8＋apksigner（純 Android Framework，無 AndroidX，不用 Gradle），見 `AGENTS.md` 第 3 節；GitHub Actions 自動發布 |
@@ -49,6 +49,7 @@ commit 欄：2026-10-13 之前沒有 git，標「—」。
 
 | 版本 | 日期 | commit | 變更 | 為什麼 |
 |---|---|---|---|---|
+| v1.8.0 | 2026-12-19 | （分支 feat/v1.8.0-backup-trigger） | android-auto-backup 1.1.0 → 1.2.0：新增 `BackupTriggerProvider`（authority `com.photobox.sorter.hoonsorbackup`，LAB 版由 build.sh 改成 `.lab.hoonsorbackup`），Manifest 新增 signature 權限 `tw.hoonsor.permission.AGENT` | 倬要在桌面儀表板一鍵叫所有自己的 App 備份 |
 | v1.6.0 | 2026-12-05 | （本次，分支 feat/logkit-backup） | 自動備份升級模組 1.1.0、可自選備份資料夾（SAF）；新增問題排查紀錄（hoonsor-kit android-logkit：`App` Application、設定頁卡片、媒體掃描／刪除／移動／備份／更新／例外記錄點）；`build.sh` LAB 版改寫 HLogProvider authority；`tests/HLogTest.java` | 倬要每個 APP 的備份資料夾可自選、出問題時能一鍵匯出 Log 給 AI 排查 |
 | v1.5.0 | 2026-11-10 | a09d4ca | 每日自動備份：共用模組 `tw/hoonsor/backup`（hoonsor-kit android-auto-backup 1.0.0，JobScheduler＋MediaStore，不需新權限）每天把「匯出備份檔」的同一份 JSON 存到 `Documents/HoonsorBackup/PhotoBox/`（LAB 版 `PhotoBox-LAB`），內容沒變不另存、只留 7 份；更多 → 備份與還原 新增開關、上次備份、立即備份、說明；`Backup.writeTo` 抽出匯出核心 | 倬要所有自製 APP 定期備份到 Dropbox，選方案一（APP 存到同一資料夾＋Dropsync）；取代 2026-10-10 待決定的「SAF＋定期覆寫」方案 |
 | v1.4.0 | 2026-11-03 | b72b72d | 單張檢視與多選可「送到賈維斯資料包」（只交讀取授權，本 App 仍不上傳；只送照片，LAB 版優先送 LAB 版資料包） | 倬要拍的名片、健檢報告能進資料包給語音總控查 |
@@ -141,6 +142,7 @@ commit 欄：2026-10-13 之前沒有 git，標「—」。
 
 | 日期 | 電腦 | 完成 | 決定＋原因 | 放棄＋原因 | 未完成 | 下一步 | 環境注意事項 |
 |---|---|---|---|---|---|---|---|
+| 2026-12-19 | A（由 108 號桌面對話派工的子代理） | v1.8.0（分支 `feat/v1.8.0-backup-trigger`）：升 android-auto-backup 1.2.0 讓桌面儀表板一鍵備份。`BackupTriggerProvider.java` 手動複製到 `java/tw/hoonsor/backup/`（kit-add 會放到 Gradle 的 `app/src/main/java/`，位置不對，沒用；AutoBackup／BackupJobService 與模組 1.2.0 相同，不用換）；Manifest 加 provider 與 `tw.hoonsor.permission.AGENT`（signature）宣告；`build.sh` LAB 版改寫新 provider 的 authority；README 一句 | authority 直接寫 `com.photobox.sorter.hoonsorbackup`（沒有 `${applicationId}`）；LAB 版照 HLogProvider 的做法用 sed 改，避免兩版同時安裝 CONFLICTING_PROVIDER；桌面用 intent action `tw.hoonsor.backup.TRIGGER` 找 provider，不依賴 authority 名稱 | 用 kit-add（檔案位置不同）；建 `.hoonsor-kit.json`（kit 的路徑是 Gradle 版，記了也對不上） | 實機驗證：裝桌面 v0.22.0 後按儀表板「一鍵備份」，`Documents/HoonsorBackup/PhotoBox/` 出現新檔；正式 tag `v1.8.0` 等倬決定 | 倬決定發版時推 `v1.8.0` tag | 本機沒有簽章金鑰，只跑 aapt2 link＋javac＋d8（不簽章）與 `tests/run.sh` 驗證；無新環境變數 |
 | 2026-12-06 | A（子代理） | v1.7.0（分支 `feat/log-upload`，worktree `D:\dev\wt\APK-Photo-logkit`）：android-logkit 升 1.1.0（`HLog.java` 覆蓋，專案版沒有自己的改動）；`SettingsPage.buildLogCard` 加「傳給 Claude」主要按鈕、上傳狀態＋資料夾、「自動傳給 Claude」開關，「分享 Log」改次要；`tests/HLogTest.java` 補 1.1.0 測試（48 項）；README、AGENTS.md（D33）、本檔同步 | 不做語音動作 `log_upload`：`docs/agent-manifest.json` 是規劃版（status=planned）、程式裡沒有 AgentProvider，沒地方掛；版號 1.7.0（versionCode 10700） | 為了語音動作先實作整個 Agent API（要換 signature 權限、範圍太大） | 合併、push、tag 由主線做；實機驗證見「待實機驗證」v1.7.0 兩項 | 主線合併後發版；之後實作 Agent API 時加 `log_upload`（範本：APK-VoiceHub／APK-GestureBox） | `git fetch` 網路不通，worktree 用本機 origin/main（4795f53）建立；建置用一次性 debug 金鑰（scratchpad，未進 repo），無新環境變數 |
 | 2026-12-05 | A | v1.6.0（分支 `feat/logkit-backup`，worktree `D:\dev\wt\APK-Photo-logkit`）：android-auto-backup 升 1.1.0（直接覆蓋模組檔，1.1.0 已不用 lambda）＋自選備份資料夾；放入 android-logkit 1.0.0（`java/tw/hoonsor/log/`）、新增 `App`、設定頁「問題排查紀錄」卡片；記錄點：`Store.load` 媒體掃描數量與耗時、`Media` 查詢失敗與刪除／垃圾桶／寫入請求、`MainActivity`／`ViewerActivity` 系統確認結果與移動成功數、相片權限結果、`Backup` 手動匯出／還原、`Db`／`Share`／`EditorActivity`／`Updater` 的例外；`tests/HLogTest.java`（33 項）＋AutoBackupTest 補 treeLabel；`tests/run.sh` 全過；`build.sh` 正式版與 LAB 版都建置成功（臨時金鑰，只驗證能編譯） | 排程與 Log 初始化移到新的 `App`（Application），MainActivity 不再呼叫 ensureScheduled；Log 卡片放在設定頁（備份頁已經很長）、自選資料夾放在備份頁的自動備份卡；只記數量不記檔名（照片檔名常含人名、日期）；LAB 版 provider authority 由 build.sh 改寫（aapt2 改套件名不改 authority） | 在 Manifest 用 `${applicationId}`（非 Gradle 專案沒有）；把 Log 卡片放備份頁 | 實機驗證（自選資料夾、存成檔案、分享到 LINE／雲端硬碟）、合併、推 tag | 主線檢視 → 合進 main（先打 `pre-merge-v1.6.0`）→ 倬實機驗證上方 v1.6.0 各項 → 推 `v1.6.0` tag | Windows 跑 `tests/run.sh` 要 `ANDROID_HOME=/c/Users/hoonsor/AppData/Local/Android/Sdk`（Git Bash 格式，見 AGENTS 坑 20）、JDK `C:/Users/hoonsor/.jdks/jbr-21.0.11` 放進 PATH |
 | 2026-11-10 | A（推定：本機有 D:\dev 與 jbr-21.0.11） | v1.5.0 每日自動備份（分支 `feat/auto-backup`，worktree `D:\dev\APK-Photo-backup`）：放入 hoonsor-kit android-auto-backup 1.0.0（`java/tw/hoonsor/backup/`）、`PhotoBoxBackupSource`、`Backup.writeTo`、更多頁自動備份卡、`tests/AutoBackupTest.java`；`tests/run.sh` 全過；`build.sh` 正式版與 LAB 版都建置成功（臨時金鑰簽章，只驗證能編譯，APK 不發布） | 名稱用 PhotoBox（與套件、備份格式、資料庫一致），LAB 版依行程名稱改用 `PhotoBox-LAB`（本專案沒有 BuildConfig）；模組兩個檔的 lambda 改成匿名類別（`javac -bootclasspath android.jar` 沒有 LambdaMetafactory，lambda 編不過）；自動備份不寫 `exported` 時間、整理標記依 id 排序（讓「內容沒變不另存」有效）；背景執行時自己讀 MediaStore／DB，不碰主執行緒的 Store；讀不到完整照片清單就讓這次失敗 | 加 `RECEIVE_BOOT_COMPLETED`（新增權限要先問倬）；改 build.sh 讓 lambda 能編（改建置方式要先問倬） | 合併、實機驗證、推 tag | 見上方「下一步」第 9 項 | 本機建置：`ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk`（build-tools 36.0.0、platforms android-35）、JDK `C:/Users/hoonsor/.jdks/jbr-21.0.11`、用 Git Bash 執行；`tests/run.sh` 的 AutoBackupTest 需要 android.jar（ANDROID_HOME），找不到會跳過 |
@@ -154,6 +156,15 @@ commit 欄：2026-10-13 之前沒有 git，標「—」。
 | 2026-10-13 | A（家裡） | 補齊 AGENTS.md、README、docs/AGENT_API、manifest；第一次推上 `hoonsor/APK-Photo`；build.sh 改讀 `PB_KS_PASS` | 金鑰與密碼不進 repo（repo 公開）；repo 根目錄＝原 photobox 內容；程式暫不搬到 dev/APK-Photo（不用 Gradle） | 立即換共用簽章（要卸載重裝） | Agent API、共用簽章 | 見上方「下一步」 | 建置前要把 keystore.p12 放到專案根目錄並設定 PB_KS_PASS |
 
 ## 版本詳細紀錄（每版做了什麼、為什麼）
+
+### v1.8.0 — 2026-12-19
+**桌面儀表板可以一鍵叫照片整理箱備份。**
+
+為什麼：倬要在桌面（Hoonsor Launcher）儀表板一鍵叫所有自己的 App 立即備份、看到每個 App 上次備份的時間。
+
+- hoonsor-kit android-auto-backup 1.1.0 → 1.2.0：新增 `tw.hoonsor.backup.BackupTriggerProvider`，同簽章的 App 用 `ContentResolver.call` 的 `run`／`status` 叫本 App 立即備份或回報狀態。
+- Manifest 新增 signature 權限 `tw.hoonsor.permission.AGENT`（只有同一把共用金鑰簽的 App 拿得到），provider 受它保護。
+- `build.sh --lab` 把新 provider 的 authority 改成 `com.photobox.sorter.lab.hoonsorbackup`，正式版與 LAB 版可同時安裝。
 
 ### v1.7.0 — 2026-12-06
 **問題排查紀錄加「傳給 Claude」：Log 自動存進備份資料夾，Dropsync 同步後電腦上的 Claude 直接讀。**

@@ -89,6 +89,9 @@ cp AndroidManifest.xml "$MANIFEST"
 if [ "$LAB" = "1" ]; then
   sed -i 's#android:authorities="com.photobox.sorter.hlog"#android:authorities="com.photobox.sorter.lab.hlog"#' "$MANIFEST"
   grep -q 'com.photobox.sorter.lab.hlog' "$MANIFEST" || { echo "LAB 版 HLogProvider authority 沒改到"; exit 1; }
+  # 一鍵備份（android-auto-backup 1.2.0 BackupTriggerProvider）同理：正式版與 LAB 版同時安裝時 authority 不能相同
+  sed -i 's#android:authorities="com.photobox.sorter.hoonsorbackup"#android:authorities="com.photobox.sorter.lab.hoonsorbackup"#' "$MANIFEST"
+  grep -q 'com.photobox.sorter.lab.hoonsorbackup' "$MANIFEST" || { echo "LAB 版 BackupTriggerProvider authority 沒改到"; exit 1; }
 fi
 echo "[1/6] aapt2 compile"
 "$AAPT2" compile --dir res -o build/res.zip

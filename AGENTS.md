@@ -316,3 +316,8 @@ album_items(album_id, media_id, ts, PRIMARY KEY(album_id, media_id))
 
 「手勢精靈」（`com.gesturebox.auto`）用同一套建置流程（`setup.sh`／`build.sh`／`pack.py` 可互換）。
 可參考它的 `Backup.java`（zip 匯出入）與 `Vision.java`（可 JVM 測試的影像比對核心）。
+
+## 編譯與發布：GitHub Actions 不能用時改用本機（2026-12-20）
+
+- 本 APP 不用 Gradle，共用的本機編譯腳本 `Build-HoonsorApk.ps1` 不支援。CI 不能用時，照 `.github/workflows/build.yml` 的步驟在本機手動打包，簽章用共用金鑰 `%USERPROFILE%\hoonsor-signing\hoonsor-release.jks`。
+- 其他 APP 的本機備援說明：`D:\01-Project\36-Claude使用流程改善\android-build\README.md`。

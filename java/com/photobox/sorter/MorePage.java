@@ -420,7 +420,7 @@ public class MorePage extends Page {
                 + "（預設是手機的 " + AutoBackup.folder(new PhotoBoxBackupSource()) + "），"
                 + "也可以按「選擇備份資料夾」改存到別的地方（例如雲端硬碟或 Dropbox 同步的資料夾）。"
                 + "預設資料夾用 Dropsync 把 Documents/HoonsorBackup 同步到 Dropbox，就有雲端備份。\n\n"
-                + "內容沒變就不另存一份；只留最近 " + AutoBackup.KEEP + " 份，更舊的會自動刪掉（只刪這裡自動產生的檔）。"
+                + "內容沒變就不另存一份；" + AutoBackup.KEEP_RULE + "（只刪這裡自動產生的檔）。"
                 + "電量低時會延後，手機也可能晚幾小時才跑，需要時按「立即備份」。\n\n"
                 + "還原：按上面的「從備份檔還原」，選這個資料夾裡最新的 .json 檔。"), Ui.lpW());
         return c;

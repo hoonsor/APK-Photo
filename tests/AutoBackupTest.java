@@ -2,7 +2,7 @@ import tw.hoonsor.backup.AutoBackup;
 import java.util.*;
 
 /**
- * 每日自動備份（hoonsor-kit android-auto-backup）的純邏輯測試：檔名格式、只認自己的檔、保留最近 7 份。
+ * 每日自動備份（hoonsor-kit android-auto-backup）的純邏輯測試：檔名格式、只認自己的檔、超過 7 天自動刪、至少留最新 3 份。
  * AutoBackup 引用 Android 類別，所以 tests/run.sh 用 android.jar 當 classpath 編譯；
  * 這裡只呼叫純 Java 的靜態方法，不會碰到 android.jar 的 stub。
  */

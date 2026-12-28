@@ -49,6 +49,7 @@ commit 欄：2026-10-13 之前沒有 git，標「—」。
 
 | 版本 | 日期 | commit | 變更 | 為什麼 |
 |---|---|---|---|---|
+| v1.9.1 | 2026-12-28 | — | 共用模組 android-auto-backup 1.4.0：上一份備份檔不見時會重存（不再假成功）、備份資料夾被刪會重建、超過 7 天的舊備份自動刪但至少留最新 3 份 | 倬 2026-12-28 清空統一備份資料夾後按桌面一鍵備份，顯示 15 個完成但資料夾只有 5 個 App 有檔案：舊模組只比內容雜湊、不檢查上一份還在不在 |
 | v1.9.0 | 2026-12-24 | kit/backup-1.3.0 | 共用模組升級：android-auto-backup 1.3.0、android-logkit 1.2.0（kit-add -Force，原檔未改）。桌面「App 備份位置」可以一次把這個 App 的備份改到統一資料夾；App 沒在跑時被叫起來備份不再失敗；「傳給 Claude」的 Log 跟著寫進同一個子資料夾 | 倬要從桌面統一管理各 App 的備份位置（108 號 v0.24.0） |
 | v1.8.0 | 2026-12-19 | （分支 feat/v1.8.0-backup-trigger） | android-auto-backup 1.1.0 → 1.2.0：新增 `BackupTriggerProvider`（authority `com.photobox.sorter.hoonsorbackup`，LAB 版由 build.sh 改成 `.lab.hoonsorbackup`），Manifest 新增 signature 權限 `tw.hoonsor.permission.AGENT` | 倬要在桌面儀表板一鍵叫所有自己的 App 備份 |
 | v1.6.0 | 2026-12-05 | （本次，分支 feat/logkit-backup） | 自動備份升級模組 1.1.0、可自選備份資料夾（SAF）；新增問題排查紀錄（hoonsor-kit android-logkit：`App` Application、設定頁卡片、媒體掃描／刪除／移動／備份／更新／例外記錄點）；`build.sh` LAB 版改寫 HLogProvider authority；`tests/HLogTest.java` | 倬要每個 APP 的備份資料夾可自選、出問題時能一鍵匯出 Log 給 AI 排查 |
@@ -156,6 +157,13 @@ commit 欄：2026-10-13 之前沒有 git，標「—」。
 | 2026-10-18 | A（家裡） | 文件改為程式碼在 `D:\dev\APK-Photo` | 英文路徑方便建置與安裝手機測試；D16 改寫 | — | 中文資料夾 CLAUDE.md 寫「push tag 由 GitHub Actions 發布」，但 repo 尚無 workflow | 見上方「下一步」 | 建置在 `D:\dev\APK-Photo`；keystore.p12 仍在 `30-手機照片APP\photobox\` |
 | 2026-10-09 | 原因待倬確認（雲端開發環境，連結倬的電腦） | v1.1.0～v1.1.8 | 虛擬相簿（參考 App 的模型）；深色外觀（倬偏好）；備份走 SAF（不需網路） | 內嵌地圖、Drive/Dropbox API（都需要網路權限）；好友、QR（需帳號／相機） | 自動備份、AI 判斷（等決定） | 倬實機驗證 | 雲端環境只能用 npm 工具鏈；簽章金鑰存在倬電腦 |
 | 2026-10-13 | A（家裡） | 補齊 AGENTS.md、README、docs/AGENT_API、manifest；第一次推上 `hoonsor/APK-Photo`；build.sh 改讀 `PB_KS_PASS` | 金鑰與密碼不進 repo（repo 公開）；repo 根目錄＝原 photobox 內容；程式暫不搬到 dev/APK-Photo（不用 Gradle） | 立即換共用簽章（要卸載重裝） | Agent API、共用簽章 | 見上方「下一步」 | 建置前要把 keystore.p12 放到專案根目錄並設定 PB_KS_PASS |
+
+### 2026/12/28／電腦 A（v1.9.1 備份模組 1.4.0）
+- 完成：共用模組 android-auto-backup 1.4.0：上一份備份檔不見時會重存（不再假成功）、備份資料夾被刪會重建、超過 7 天的舊備份自動刪但至少留最新 3 份。
+- 原因：倬 2026-12-28 清空統一備份資料夾後按桌面一鍵備份，顯示 15 個完成但資料夾只有 5 個 App 有檔案：舊模組只比內容雜湊、不檢查上一份還在不在。
+- 決定：清除規則是倬選的「超過 7 天就刪，至少留最新 3 份」（上限仍是 7 份）；不全刪是因為很少改資料的 App 會一份都不剩。
+- 驗證：模擬器（桌面 debug 版）重現舊版假成功，1.4.0 在「資料夾清空／子資料夾被刪／選的資料夾整個被刪」都會重存，過期清除只動自己的檔；單元測試與編譯由 CI 跑。未驗證：OPPO 實機。
+- 下一步：倬更新後在桌面按一次一鍵備份，確認每個 App 的子資料夾都有檔案。
 
 ## 版本詳細紀錄（每版做了什麼、為什麼）
 
